@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>lillianzhao</title>
-  <link rel="stylesheet" href="css/style.css?v=46">
+  <link rel="stylesheet" href="css/style.css?v=50">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
   <link rel="icon" href="img/logo.jpg">
   <script src="js/loader.js?v=8"></script>
@@ -100,7 +100,32 @@
           <i class="fa-solid fa-window-restore"></i>
         </div>
       </div>
+      <div class="card-scroller">
+      <button type="button" class="card-arrow card-arrow-prev" aria-label="Previous projects" hidden>&#8592;</button>
+      <button type="button" class="card-arrow card-arrow-next" aria-label="More projects">&#8594;</button>
       <div class="card-container home-swipe" data-lenis-prevent>
+        <a class="card-link" href="pages/projects/thriftType.html">
+          <div class="card">
+            <img src="img/thrift-type-card.jpg" alt="Thrift Type" loading="lazy" decoding="async">
+            <div class="card-content">
+              <h3>2026_ Thrift Type</h3>
+              <p>A personality quiz that matches you to a secondhand
+                shopper type and the platform that fits it.</p>
+            </div>
+          </div>
+        </a>
+
+        <a class="card-link" href="pages/projects/breadcrumbs.html">
+          <div class="card">
+            <img src="img/breadcrumbs-card.jpg" alt="Breadcrumbs" loading="lazy" decoding="async">
+            <div class="card-content">
+              <h3>2026_ Breadcrumbs</h3>
+              <p>A mobile app for logging the little stops in your day
+                and sharing them with friends.</p>
+            </div>
+          </div>
+        </a>
+
         <a class="card-link" href="pages/projects/srts.html">
           <div class="card">
             <img src="img/srts-phone-card.jpg" alt="Walkability Audit System" loading="lazy" decoding="async">
@@ -133,6 +158,7 @@
             </div>
           </div>
         </a>
+      </div>
       </div>
       <!-- See More Section -->
       <a href="projects.html">
@@ -188,6 +214,36 @@
   <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
   <script src="js/script.js?v=19"></script>
   <script src="js/canvasScript.js?v=28"></script>
+
+  <!-- Project row arrows (desktop; phones swipe) -->
+  <script>
+    (function () {
+      var box = document.querySelector('.card-scroller');
+      if (!box) return;
+      var row = box.querySelector('.card-container');
+      var prev = box.querySelector('.card-arrow-prev');
+      var next = box.querySelector('.card-arrow-next');
+      function update() {
+        prev.hidden = row.scrollLeft < 5;
+        next.hidden = row.scrollLeft > row.scrollWidth - row.clientWidth - 5;
+        row.classList.toggle('fade-left', !prev.hidden);
+        row.classList.toggle('fade-right', !next.hidden);
+      }
+      function move(dir) {
+        var cards = row.querySelectorAll('.card-link');
+        var step = cards[1].offsetLeft - cards[0].offsetLeft;
+        var count = Math.max(1, Math.floor(row.clientWidth / step));
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        row.scrollBy({ left: dir * step * count, behavior: calm ? 'auto' : 'smooth' });
+      }
+      prev.addEventListener('click', function () { move(-1); });
+      next.addEventListener('click', function () { move(1); });
+      row.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      window.addEventListener('load', update);
+      update();
+    })();
+  </script>
 </body>
 
 </html>

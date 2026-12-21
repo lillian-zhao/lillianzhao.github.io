@@ -1637,7 +1637,7 @@ a.card-link:hover {
   justify-content: center;
   align-items: flex-start;
   /* Pull the ring up toward the title, but leave it clearly below the heading */
-  margin-top: -32vw;
+  margin-top: -43.3vw;
   margin-bottom: 0;
   overflow: visible;
   /* No overflow:hidden — would break 3D perspective rendering */
@@ -1645,13 +1645,13 @@ a.card-link:hover {
 
 .projects-carousel-3d {
   /*
-    9 cards → 40° apart. Chord ≈ 0.684 × radius.
+    11 cards → 32.7° apart. Chord ≈ 0.563 × radius.
     Keep item width a bit under that so faces don't overlap.
   */
   --_item-width:  35.91vw;
   --_item-height: 17.955vw;
-  --_diameter:    105.84vw;
-  --_radius:      52.92vw;
+  --_diameter:    128.44vw;
+  --_radius:      64.22vw;
 
   /* ── palette / glow ── */
   --pcd-bg-rgb:           255, 255, 255;
@@ -1663,11 +1663,11 @@ a.card-link:hover {
 
   /* ── 3D perspective — low origin lifts the facing card in view ── */
   --pcd-perspective:        120vw;
-  --pcd-perspective-origin: 50% 14%;
+  --pcd-perspective-origin: 50% 20.3%;
 
   /* ── transitions & animation ── */
   --pcd-ease:          250ms ease-out;
-  --pcd-anim-duration: 28s;
+  --pcd-anim-duration: 34s;
   --pcd-anim-play:     running;
   --pcd-dir-play:      paused;
 
@@ -1681,7 +1681,7 @@ a.card-link:hover {
   height: var(--_diameter);
   flex: 0 0 var(--_diameter);
   /* Pull grid up so it sits just below the fold */
-  margin: 0 0 -38vw;
+  margin: 0 0 -49.3vw;
   position: relative;
 }
 
@@ -1696,13 +1696,13 @@ a.card-link:hover {
     justify-content: center;
   }
   .projects-carousel-3d {
-    /* 9 cards → 40°. Chord ≈ 0.684 × radius; keep width under that. */
+    /* 11 cards → 32.7°. Chord ≈ 0.563 × radius; keep width under that. */
     --_item-width:  80vw;
     --_item-height: 40vw;
-    --_diameter:    248vw;
-    --_radius:      124vw;
+    --_diameter:    301vw;
+    --_radius:      150.5vw;
     --pcd-perspective: 180vw;
-    --pcd-perspective-origin: 50% 20%;
+    --pcd-perspective-origin: 50% 25.3%;
     --pcd-btn-w: 5vw;
     --pcd-btn-h: 10vw;
     margin: 0;
@@ -2168,6 +2168,8 @@ button.impl-tile:hover {
     justify-content: center;
   }
   .impl-steps { width: 100%; }
+  .impl-steps-4 { flex-wrap: wrap; }
+  .impl-steps-4 figure { flex: 0 0 calc(50% - 0.33rem); }
   .impl-arrow {
     transform: rotate(90deg);
     padding: 0.2rem 0;
@@ -2548,5 +2550,97 @@ a.pg-link:hover {
   }
   .lightbox-nav {
     display: none;
+  }
+}
+
+/* one-word project titles too wide for a phone at the default size */
+@media (max-width: 899px) {
+  #Projects h1.title-long { font-size: 8.6vw !important; }
+}
+
+/* home page: project cards in one scrolling row, with arrows on desktop */
+.card-scroller {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+.card-arrow {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  #Projects .card-container.home-swipe {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding: 40px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+    scrollbar-width: none;
+  }
+  /* soft edge on whichever side has more cards */
+  #Projects .card-container.home-swipe {
+    --fade-l: 0px;
+    --fade-r: 0px;
+    --mask: linear-gradient(to right,
+      transparent 0,
+      rgba(0, 0, 0, 0.35) calc(var(--fade-l) * 0.4),
+      rgba(0, 0, 0, 0.8) calc(var(--fade-l) * 0.75),
+      #000 var(--fade-l),
+      #000 calc(100% - var(--fade-r)),
+      rgba(0, 0, 0, 0.8) calc(100% - var(--fade-r) * 0.75),
+      rgba(0, 0, 0, 0.35) calc(100% - var(--fade-r) * 0.4),
+      transparent 100%);
+    -webkit-mask-image: var(--mask);
+    mask-image: var(--mask);
+    transition: --fade-l 0.3s ease, --fade-r 0.3s ease;
+  }
+  #Projects .card-container.home-swipe.fade-left { --fade-l: 90px; }
+  #Projects .card-container.home-swipe.fade-right { --fade-r: 90px; }
+  #Projects .card-container.home-swipe::-webkit-scrollbar {
+    display: none;
+  }
+  #Projects .card-container.home-swipe .card-link {
+    flex: 0 0 300px;
+    scroll-snap-align: start;
+  }
+  .card-arrow:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 48px;
+    height: 48px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .card-arrow:hover { background: #444; }
+  .card-arrow:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+  .card-arrow-prev { left: -60px; }
+  .card-arrow-next { right: -60px; }
+}
+
+@media (min-width: 900px) and (max-width: 1300px) {
+  #Projects .card-container.home-swipe.fade-left { --fade-l: 40px; }
+  #Projects .card-container.home-swipe.fade-right { --fade-r: 40px; }
+}
+
+@media (max-width: 899px) {
+  .card-scroller .card-container.home-swipe {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
   }
 }

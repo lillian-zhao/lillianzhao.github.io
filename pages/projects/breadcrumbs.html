@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>lillianzhao – Breadcrumbs</title>
+  <link rel="stylesheet" href="../../css/style.css?v=47">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+  <link rel="icon" href="../../img/logo.jpg">
+  <script src="../../js/loader.js"></script>
+</head>
+
+<header id="navbar" class="navbar">
+  <nav>
+    <a class="nav-hello" href="../../index.html">hi, I'm Lillian :)</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <ul>
+      <li><a href="../../index.html">home</a></li>
+      <li><a href="../../projects.html">projects</a></li>
+      <li><a href="../../contactMe.html">contact</a></li>
+      <li><a href="../../funsies.html">funsies</a></li>
+    </ul>
+  </nav>
+</header>
+
+<body>
+  <div class="container">
+    <div class="row" style="margin-top: 0%;" id="Projects">
+      <a class="project-back" href="../../projects.html"><i class="fa-solid fa-arrow-left"></i> back to projects</a>
+      <div style="display:flex;">
+        <h2 class="kicker">(Mobile App)</h2>
+        <h1 class="title-long" style="color:black; font-size: 5.2vw;">Breadcrumbs.</h1>
+        <div class="iconsText">
+          <i class="fa-solid fa-location-dot"></i>
+          <i class="fa-solid fa-camera"></i>
+          <i class="fa-solid fa-user-group"></i>
+        </div>
+      </div>
+      <div class="see-more" style="flex-wrap:wrap; gap:0.4rem 1.6rem;">
+        <a href="https://github.com/lillian-zhao/breadcrumbs" target="_blank" rel="noopener">
+          <span><i style="color:rgb(255, 220, 46)" class="fa-solid fa-star"></i><u> GitHub</u> &#8594;</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row show" style="margin-top: -2%; flex-direction: column;">
+    <div class="img" style="width:100%; height:auto;">
+      <img src="../../img/breadcrumbs.jpg" alt="Breadcrumbs app: a crumb, the home screen, and a profile" style="object-fit:contain; height:auto; width:100%;">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Context.</h2>
+      <p>
+        <b>Breadcrumbs</b> is a mobile app for logging the little stops in your day, like food, coffee, and walks, and
+        sharing them with friends. Each stop is a <i>crumb</i>: a place, a photo, and a note.
+      </p>
+      <p>
+        I built it with Alicia Chen and Annie Min in Fall 2026, using Expo (React Native) and Firebase.
+      </p>
+    </div>
+  </div>
+
+  <div class="row show" style="flex-direction: column;">
+    <div class="text">
+      <h2>The App.</h2>
+      <p>
+        Leave a crumb, see what friends are up to, and look back on your week. Screens shown with sample data.
+      </p>
+      <div class="impl-process">
+        <div class="impl-steps impl-steps-4">
+          <figure>
+            <span class="impl-step">1</span>
+            <button type="button" class="impl-tile" data-lb="0" aria-label="Enlarge: Home">
+              <img src="../../img/breadcrumbs-shots/home.jpg" alt="Breadcrumbs home screen">
+            </button>
+            <figcaption>Home</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">2</span>
+            <button type="button" class="impl-tile" data-lb="1" aria-label="Enlarge: Leave a crumb">
+              <img src="../../img/breadcrumbs-shots/crumb.jpg" alt="A crumb at Park Café with a photo">
+            </button>
+            <figcaption>Leave a crumb</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">3</span>
+            <button type="button" class="impl-tile" data-lb="2" aria-label="Enlarge: Follow friends">
+              <img src="../../img/breadcrumbs-shots/friends.jpg" alt="Friends feed with recent highlights">
+            </button>
+            <figcaption>Follow friends</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">4</span>
+            <button type="button" class="impl-tile" data-lb="3" aria-label="Enlarge: Weekly wrapped">
+              <img src="../../img/breadcrumbs-shots/wrapped.jpg" alt="Weekly recap with a photo collage">
+            </button>
+            <figcaption>Weekly wrapped</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>What I worked on.</h2>
+      <p>
+        <b>The foundation.</b> I set up the Expo app and built the Home screen from our Figma file, then the tab
+        screens, the shared UI components, and the flows that connect them.
+      </p>
+      <p>
+        <b>Onboarding.</b> New accounts get a first-run tour that walks through the real screens, not a slideshow
+        about them.
+      </p>
+      <p>
+        <b>Map and friends.</b> I worked on the custom photo map pins and how they load, the friends feed tab, and
+        polish for automatic crumbs.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Private by default.</h2>
+      <p>
+        An app that knows where you have been has to be careful. A new crumb is visible to <b>only you</b> unless you
+        choose friends, and crumbs logged automatically always start private.
+      </p>
+      <p>
+        Days are shared stop by stop. Friends see the stops you shared, and the private ones from that day stay
+        hidden. Sharing an existing crumb asks you to confirm. Making it private again does not.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Look and feel.</h2>
+      <p>
+        Warm paper and cream, one orange-red accent, and Gloock for the big titles. Every screen uses the same set of
+        buttons, pills, fields, and cards, so the app feels like one journal.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Under the hood.</h2>
+      <p>
+        The code is split into models, view models, and views. All data goes through one layer that checks who is
+        asking before it returns anything. That layer can run on Firestore or on an in-memory store, so we could test
+        the permission rules without a network.
+      </p>
+      <p>
+        Auto-crumbs use background location to log a place after you have stayed there a while.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>What's Next.</h2>
+      <p>
+        The permission rules live in the app today, so the next step is enforcing the same rules on the database. After
+        that, automated tests for the screens themselves.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Technology.</h2>
+      <p>
+        Expo &middot; React Native &middot; TypeScript &middot; Firebase (Auth, Firestore, Storage) &middot; Apple Maps /
+        Google Maps &middot; Google Places API &middot; Figma
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Team.</h2>
+      <p>
+        Fall 2026 &middot; Lillian, Alicia, Annie
+      </p>
+    </div>
+  </div>
+
+  <div class="row footer-row" style="width:100%; background-color: black;">
+    <h2 style="color:white;">footer.</h2>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-close" onclick="closeLightbox()">
+      <i class="fa-solid fa-times"></i>
+    </div>
+    <div class="lightbox-content">
+      <img class="lightbox-image" id="lightbox-image" src="" alt="Lightbox Image">
+    </div>
+    <div class="lightbox-nav lightbox-prev" onclick="changeLightboxImage(-1)">
+      <i class="fa-solid fa-chevron-left"></i>
+    </div>
+    <div class="lightbox-nav lightbox-next" onclick="changeLightboxImage(1)">
+      <i class="fa-solid fa-chevron-right"></i>
+    </div>
+    <div class="lightbox-counter" id="lightbox-counter">
+      1 / 1
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
+  <script src="../../js/script.js?v=19"></script>
+  <script src="../../js/carousel.js"></script>
+</body>
+
+</html>

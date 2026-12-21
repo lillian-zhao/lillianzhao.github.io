@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Scene Sandbox</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { display:flex; font-family:'Courier New',monospace; height:100vh; overflow:hidden; background:#fff; }
+
+    #sidebar {
+      width:190px; min-width:190px;
+      background:#f7f7f7; border-right:1px solid #e5e5e5;
+      overflow-y:auto; padding:14px 10px;
+    }
+    #sidebar h2 {
+      font-size:11px; font-weight:bold; color:#333;
+      text-transform:uppercase; letter-spacing:.1em; margin-bottom:12px;
+    }
+    .cat {
+      font-size:9px; color:#bbb; text-transform:uppercase;
+      letter-spacing:.12em; margin:12px 0 4px 3px;
+    }
+    .obj-btn {
+      display:block; width:100%; text-align:left;
+      padding:5px 9px; margin-bottom:2px;
+      background:none; border:1px solid transparent; border-radius:4px;
+      cursor:pointer; font-size:12px; font-family:'Courier New',monospace;
+      color:#555; transition:all .1s;
+    }
+    .obj-btn:hover { background:#efefef; }
+    .obj-btn.active { background:#111; color:#fff; }
+
+    #viewport { flex:1; position:relative; }
+    canvas { display:block; width:100%; height:100%; }
+    #lbl {
+      position:absolute; top:12px; left:14px;
+      font-size:11px; color:#bbb; pointer-events:none;
+    }
+    #hint {
+      position:absolute; bottom:12px; right:12px;
+      font-size:10px; color:#ccc; pointer-events:none;
+      line-height:1.7; text-align:right;
+    }
+
+    /* ── Right panel ─────────────────────────────────────────────── */
+    #rightPanel {
+      width:210px; min-width:210px;
+      background:#fafafa; border-left:1px solid #e5e5e5;
+      display:flex; flex-direction:column;
+      font-family:'Courier New',monospace; font-size:11px; color:#444;
+    }
+    #rightPanel h3 {
+      font-size:10px; font-weight:bold; color:#333;
+      text-transform:uppercase; letter-spacing:.1em;
+      padding:14px 12px 8px; border-bottom:1px solid #eee;
+    }
+    #colorList {
+      flex:1; overflow-y:auto; padding:10px 12px;
+    }
+    .color-row {
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:8px;
+    }
+    .color-row input[type=color] {
+      width:28px; height:28px; border:1px solid #ddd;
+      border-radius:4px; cursor:pointer; padding:1px;
+      background:none;
+    }
+    .color-row .clabel {
+      font-size:10px; color:#777; flex:1;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .color-row .orig {
+      font-size:9px; color:#bbb;
+    }
+    #noObject {
+      padding:14px 12px; color:#ccc; font-size:11px; line-height:1.6;
+    }
+    #panelFooter {
+      border-top:1px solid #eee; padding:10px 12px; display:flex; flex-direction:column; gap:6px;
+    }
+    #copyBtn {
+      padding:7px 10px; background:#111; color:#fff;
+      border:none; border-radius:4px; cursor:pointer;
+      font-size:11px; font-family:'Courier New',monospace;
+      text-align:center;
+    }
+    #copyBtn:hover { background:#333; }
+    #resetBtn {
+      padding:6px 10px; background:none; color:#888;
+      border:1px solid #ddd; border-radius:4px; cursor:pointer;
+      font-size:11px; font-family:'Courier New',monospace;
+      text-align:center;
+    }
+    #resetBtn:hover { background:#f0f0f0; }
+    #copyOut {
+      margin-top:4px; font-size:9px; color:#888;
+      word-break:break-all; line-height:1.5;
+      display:none;
+    }
+
+    /* ── Part selection panel ────────────────────────────────────── */
+    #partPanel {
+      border-top:1px solid #eee; padding:10px 12px;
+      display:none; flex-direction:column; gap:6px;
+    }
+    #partPanel .section-label {
+      font-size:9px; color:#bbb; text-transform:uppercase;
+      letter-spacing:.12em; margin-bottom:2px;
+    }
+    .dim-row {
+      display:flex; align-items:center; gap:6px;
+    }
+    .dim-row label {
+      font-size:10px; font-weight:bold; color:#888;
+      width:10px; text-align:center; flex-shrink:0;
+    }
+    .dim-row input[type=range] {
+      flex:1; height:3px; cursor:pointer; accent-color:#111;
+    }
+    .dim-row .val {
+      font-size:9px; color:#aaa; width:38px; text-align:right; flex-shrink:0;
+    }
+    #deselect-hint { font-size:9px; color:#ccc; margin-top:2px; }
+
+    /* snap flash: slider turns green briefly when snapped */
+    .snap-flash { accent-color: #22cc55 !important; }
+
+    /* rotation section divider */
+    #rotSection {
+      border-top:1px dashed #efefef; margin-top:6px; padding-top:6px;
+    }
+    #rotSection .section-label { margin-bottom:4px; }
+    .dim-row label.rot-lbl { color:#9a6fc8; min-width:28px; }
+    .snap-dot {
+      display:inline-block; width:6px; height:6px; border-radius:50%;
+      background:#22cc55; margin-left:4px; opacity:0;
+      transition:opacity .15s;
+    }
+    .snap-dot.on { opacity:1; }
+    /* ── Transform gizmo mode bar ───────────────────────────────── */
+    #modeBar { display:flex; gap:4px; margin-bottom:8px; }
+    .mode-btn {
+      flex:1; padding:6px 2px; font-size:10px;
+      font-family:'Courier New',monospace;
+      background:none; border:1px solid #ddd; border-radius:4px;
+      cursor:pointer; color:#888; transition:all .1s; line-height:1.3;
+    }
+    .mode-btn:hover { background:#f0f0f0; }
+    .mode-btn.active { background:#111; color:#fff; border-color:#111; }
+    #modeHint { font-size:9px; color:#bbb; margin-bottom:6px; }
+
+    /* ── Add shape toolbar ───────────────────────────────────────── */
+    #shapeGrid {
+      display:grid; grid-template-columns: repeat(3, 1fr); gap:4px; margin-top:4px;
+    }
+    .shape-btn {
+      padding:7px 4px; background:none; border:1px solid #ddd;
+      border-radius:4px; cursor:pointer; font-size:16px; text-align:center;
+      transition:all .1s; line-height:1;
+    }
+    .shape-btn:hover { background:#eee; border-color:#bbb; }
+
+    /* ── Dimension sliders for new shapes ────────────────────────── */
+    #dimSection { display:none; border-top:1px solid #f0f0f0; padding-top:8px; }
+    #dimSection .section-label { margin-bottom:4px; }
+    #dimSection .dim-row label {
+      font-size:9px; width:auto; min-width:28px; color:#999;
+    }
+    #newTag {
+      display:inline-block; font-size:8px; background:#f60; color:#fff;
+      border-radius:3px; padding:1px 4px; margin-left:4px; vertical-align:middle;
+    }
+  </style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h2>🔍 Objects</h2>
+
+  <div class="cat">Desk</div>
+  <button class="obj-btn" onclick="load('desk',this)">🪵 Desk</button>
+  <button class="obj-btn" onclick="load('monitor',this)">🖥️ CRT Monitor</button>
+  <button class="obj-btn" onclick="load('keyboard',this)">⌨️ Keyboard</button>
+  <button class="obj-btn" onclick="load('mouse',this)">🖱️ Mouse</button>
+  <button class="obj-btn" onclick="load('lamp',this)">💡 Desk Lamp</button>
+  <button class="obj-btn" onclick="load('mug',this)">☕ Coffee Mug</button>
+  <button class="obj-btn" onclick="load('books',this)">📚 Books</button>
+  <button class="obj-btn" onclick="load('plant',this)">🪴 Plant</button>
+  <button class="obj-btn" onclick="load('notebook',this)">📒 Notebook</button>
+  <button class="obj-btn" onclick="load('pencil',this)">✏️ Pencil</button>
+  <button class="obj-btn" onclick="load('sticky',this)">📝 Sticky Note</button>
+
+  <div class="cat">Monitor Hippers</div>
+  <button class="obj-btn" onclick="load('crabCat',this)">🦀 Crab Cat</button>
+  <button class="obj-btn" onclick="load('ghostCat',this)">👻 Ghost Cat</button>
+
+  <div class="cat">Add Shape</div>
+  <div id="shapeGrid">
+    <button class="shape-btn" onclick="addShape('box')"      title="Box">⬛</button>
+    <button class="shape-btn" onclick="addShape('sphere')"   title="Sphere">🔵</button>
+    <button class="shape-btn" onclick="addShape('cylinder')" title="Cylinder">🥫</button>
+    <button class="shape-btn" onclick="addShape('cone')"     title="Cone">🔺</button>
+    <button class="shape-btn" onclick="addShape('torus')"    title="Torus">⭕</button>
+    <button class="shape-btn" onclick="addShape('plane')"    title="Plane">▬</button>
+  </div>
+
+  <div class="cat">Wall</div>
+  <button class="obj-btn" onclick="load('corkboard',this)">📌 Corkboard</button>
+  <button class="obj-btn" onclick="load('headphones',this)">🎧 Headphones</button>
+  <button class="obj-btn" onclick="load('pegboard',this)">🔩 Pegboard</button>
+  <button class="obj-btn" onclick="load('upperShelf',this)">📦 Upper Shelf</button>
+  <button class="obj-btn" onclick="load('lowerShelf',this)">🕯️ Lower Shelf</button>
+</div>
+
+<div id="viewport">
+  <canvas id="c"></canvas>
+  <div id="lbl">← select an object</div>
+  <div id="hint">drag · orbit<br>scroll · zoom<br>right-drag · pan</div>
+</div>
+
+<div id="rightPanel">
+  <h3>🎨 Colors</h3>
+  <div id="colorList">
+    <div id="noObject">Select an object to see and edit its colors.</div>
+  </div>
+
+  <!-- Part position panel — shown when a mesh is clicked in the viewport -->
+  <div id="partPanel">
+    <div class="section-label">✦ Selected Part</div>
+    <div id="modeBar">
+      <button class="mode-btn active" id="modeT" onclick="setGizmoMode('translate')" title="W">↔ Move</button>
+      <button class="mode-btn"        id="modeR" onclick="setGizmoMode('rotate')"    title="E">↻ Rotate</button>
+      <button class="mode-btn"        id="modeS" onclick="setGizmoMode('scale')"     title="R">⤢ Scale</button>
+    </div>
+    <div id="modeHint">W · E · R keys to switch mode</div>
+    <div class="color-row">
+      <input type="color" id="partColorPicker" title="Part color">
+      <div class="clabel" id="partColorLabel">Color</div>
+    </div>
+    <div class="dim-row">
+      <label>X</label>
+      <input type="range" id="slX" min="-5" max="5" step="0.001">
+      <span class="val" id="valX">0.000</span>
+    </div>
+    <div class="dim-row">
+      <label>Y</label>
+      <input type="range" id="slY" min="-5" max="5" step="0.001">
+      <span class="val" id="valY">0.000</span>
+    </div>
+    <div class="dim-row">
+      <label>Z</label>
+      <input type="range" id="slZ" min="-5" max="5" step="0.001">
+      <span class="val" id="valZ">0.000</span>
+      <span class="snap-dot" id="snapZ"></span>
+    </div>
+
+    <!-- Rotation dials -->
+    <div id="rotSection">
+      <div class="section-label">↻ Rotation</div>
+      <div class="dim-row">
+        <label class="rot-lbl">RX</label>
+        <input type="range" id="slRX" min="-3.14159" max="3.14159" step="0.01">
+        <span class="val" id="valRX">0°</span>
+      </div>
+      <div class="dim-row">
+        <label class="rot-lbl">RY</label>
+        <input type="range" id="slRY" min="-3.14159" max="3.14159" step="0.01">
+        <span class="val" id="valRY">0°</span>
+      </div>
+      <div class="dim-row">
+        <label class="rot-lbl">RZ</label>
+        <input type="range" id="slRZ" min="-3.14159" max="3.14159" step="0.01">
+        <span class="val" id="valRZ">0°</span>
+      </div>
+    </div>
+
+    <!-- Dimension sliders — only shown for newly added shapes -->
+    <div id="dimSection">
+      <div class="section-label">Dimensions <span id="newTag">NEW</span></div>
+      <div id="dimSliders"></div>
+    </div>
+
+    <div id="deselect-hint">Click empty space to deselect.</div>
+  </div>
+
+  <div id="panelFooter" style="display:none">
+    <button id="copyBtn" onclick="copyChanges()">📋 Copy Changes</button>
+    <button id="resetBtn" onclick="resetColors()">↩ Reset Colors</button>
+    <div id="copyOut"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const vp     = document.getElementById('viewport');
+const lbl    = document.getElementById('lbl');
+
+// ── Renderer ──────────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+// ── Scene ─────────────────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+
+// ── Camera ────────────────────────────────────────────────────────────────────
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
+camera.position.set(3, 2, 4);
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance   = 0.05;
+controls.maxDistance   = 40;
+
+// ── Transform Gizmo (arrow handles) ──────────────────────────────────────────
+const gizmo = new THREE.TransformControls(camera, renderer.domElement);
+gizmo.setMode('translate');
+scene.add(gizmo);
+
+// Pause orbit while dragging a gizmo arrow
+gizmo.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+
+// Keep sliders in sync as the gizmo moves / rotates / scales the mesh
+gizmo.addEventListener('change', () => {
+  if (!selectedMesh) return;
+  ['X','Y','Z'].forEach(axis => {
+    const sl = document.getElementById('sl'  + axis);
+    const vl = document.getElementById('val' + axis);
+    if (sl) { const v = selectedMesh.position[axis.toLowerCase()]; sl.value = v; vl.textContent = v.toFixed(3); }
+  });
+  ['RX','RY','RZ'].forEach(axis => {
+    const sl = document.getElementById('sl'  + axis);
+    const vl = document.getElementById('val' + axis);
+    if (sl) { const v = selectedMesh.rotation[axis.slice(1).toLowerCase()]; sl.value = v; vl.textContent = (v*180/Math.PI).toFixed(1)+'°'; }
+  });
+});
+
+// ── Lights ────────────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const keyLight = new THREE.DirectionalLight(0xfff5e8, 0.9);
+keyLight.position.set(4, 6, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width = keyLight.shadow.mapSize.height = 1024;
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xe8f0ff, 0.35);
+fillLight.position.set(-4, 3, -3);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.15);
+rimLight.position.set(0, -2, -5);
+scene.add(rimLight);
+
+// ── Shadow plane ──────────────────────────────────────────────────────────────
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(30, 30),
+  new THREE.ShadowMaterial({ opacity: 0.10 })
+);
+shadowPlane.rotation.x = -Math.PI / 2;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const DESK_TOP = 0;
+
+function roundedBoxGeo(w, h, d, r, segs) {
+  segs = segs || 2;
+  r = Math.min(r, w/2 - 0.0001, d/2 - 0.0001);
+  if (r <= 0) return new THREE.BoxGeometry(w, h, d);
+  var rx = w/2 - r, rz = d/2 - r;
+  var shape = new THREE.Shape();
+  shape.moveTo(-rx, -d/2);  shape.lineTo(rx, -d/2);
+  shape.absarc(rx, -rz, r, -Math.PI/2, 0, false);
+  shape.lineTo(w/2, rz);
+  shape.absarc(rx, rz, r, 0, Math.PI/2, false);
+  shape.lineTo(-rx, d/2);
+  shape.absarc(-rx, rz, r, Math.PI/2, Math.PI, false);
+  shape.lineTo(-w/2, -rz);
+  shape.absarc(-rx, -rz, r, Math.PI, Math.PI*1.5, false);
+  shape.closePath();
+  var geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, steps: 1, curveSegments: segs*4 });
+  geo.rotateX(-Math.PI/2); geo.center(); geo.computeVertexNormals();
+  return geo;
+}
+
+function mkMesh(geo, color, opts) {
+  opts = opts || {};
+  var p = { color, roughness: 0.85, metalness: 0.0 };
+  Object.keys(opts).forEach(k => p[k] = opts[k]);
+  var m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(p));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// ── Object Factories ──────────────────────────────────────────────────────────
+const FACTORIES = {
+
+  desk() {
+    var g = new THREE.Group();
+    g.add(mkMesh(roundedBoxGeo(5.5, 0.18, 3.0, 0.04, 2), 0x9c6b3e, { roughness: 0.95 }));
+    var edge = mkMesh(new THREE.BoxGeometry(5.56, 0.04, 3.06), 0x7a5230);
+    edge.position.y = -0.11; g.add(edge);
+    [[-2.5,-1.0,-1.35],[2.5,-1.0,-1.35],[-2.5,-1.0,1.35],[2.5,-1.0,1.35]].forEach(p => {
+      var leg = mkMesh(roundedBoxGeo(0.18, 2.0, 0.18, 0.02, 2), 0x6b4826);
+      leg.position.set(p[0], p[1], p[2]); g.add(leg);
+    });
+    return g;
+  },
+
+  monitor() {
+    var _sc = document.createElement('canvas');
+    _sc.width = 1280; _sc.height = 960;
+    var _ctx = _sc.getContext('2d');
+    _ctx.scale(2, 2);
+    _ctx.fillStyle = '#060f06'; _ctx.fillRect(0, 0, 640, 480);
+    for (var _sl = 0; _sl < 480; _sl += 3) { _ctx.fillStyle = 'rgba(0,0,0,0.22)'; _ctx.fillRect(0, _sl, 640, 1); }
+    _ctx.fillStyle = '#22cc55'; _ctx.fillRect(0, 0, 640, 30);
+    _ctx.font = 'bold 15px "Courier New"'; _ctx.fillStyle = '#061006';
+    _ctx.fillText('  PERSONAL COMPUTER  v1.0', 28, 21);
+    function _t(tx, x, y, sz, col, b) { _ctx.font=(b?'bold ':'')+sz+'px "Courier New"'; _ctx.fillStyle=col; _ctx.fillText(tx,x,y); }
+    _t('LILLIAN SYSTEMS CORP.  (C) 1988', 20, 58, 13, '#22cc55', false);
+    _t('64K RAM SYSTEM, 57344 BYTES FREE', 20, 76, 13, '#22cc55', false);
+    _ctx.strokeStyle='#1a9940'; _ctx.lineWidth=1; _ctx.beginPath(); _ctx.moveTo(20,88); _ctx.lineTo(620,88); _ctx.stroke();
+    _t('C:\\> HELLO.EXE', 20, 112, 14, '#44ff88', true);
+    _t("Hello from Lillian's studio!", 20, 134, 13, '#30e86a', false);
+    _t('C:\\> DIR', 20, 172, 14, '#44ff88', true);
+    _t('  PROJECTS    <DIR>', 20, 194, 13, '#22cc55', false);
+    _t('  DESIGN      <DIR>', 20, 212, 13, '#22cc55', false);
+    _t('  ABOUT       <DIR>', 20, 230, 13, '#22cc55', false);
+    _t('  CONTACT     <DIR>', 20, 248, 13, '#22cc55', false);
+    _t('  README.TXT  1,024 bytes', 20, 266, 13, '#22cc55', false);
+    _t('5 file(s) found.', 20, 300, 13, '#22cc55', false);
+    _t('C:\\>', 20, 344, 14, '#44ff88', true);
+    _ctx.fillStyle = '#44ff88'; _ctx.fillRect(74, 330, 9, 16);
+    var tex = new THREE.CanvasTexture(_sc);
+
+    var mon = new THREE.Group();
+    var CREAM=0xe2d6c4, CDARK=0xc8bcaa, BCY=0.66, BFR=0.44;
+
+    var foot = mkMesh(roundedBoxGeo(1.8, 0.06, 0.74, 0.05, 2), CDARK, { roughness:0.92 });
+    foot.position.set(0, 0.03, 0.04); mon.add(foot);
+    var housing = mkMesh(roundedBoxGeo(1.72, 1.22, 0.88, 0.07, 2), CREAM, { roughness:0.9 });
+    housing.position.set(0, BCY, 0); mon.add(housing);
+    var surround = mkMesh(roundedBoxGeo(1.54, 1.06, 0.016, 0.056, 2), 0x181412, { roughness:0.85 });
+    surround.position.set(0, BCY+0.06, BFR+0.002); mon.add(surround);
+    var screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.38, 1.035),
+      new THREE.MeshStandardMaterial({ map:tex, emissiveMap:tex, emissive:new THREE.Color(1,1,1), emissiveIntensity:1.6, roughness:0.08, metalness:0 })
+    );
+    screen.position.set(0, BCY+0.06, BFR+0.022); mon.add(screen);
+    var ctrl = mkMesh(roundedBoxGeo(1.38, 0.13, 0.022, 0.014, 2), CDARK, { roughness:0.88 });
+    ctrl.position.set(0, BCY-0.455, BFR+0.006); mon.add(ctrl);
+    [-0.38,-0.24,-0.10,0.04].forEach(bx => {
+      var btn = mkMesh(new THREE.CylinderGeometry(0.013,0.013,0.026,10), 0xa09080, { roughness:0.65 });
+      btn.rotation.x = Math.PI/2; btn.position.set(bx, BCY-0.455, BFR+0.024); mon.add(btn);
+    });
+    var pb = mkMesh(new THREE.CylinderGeometry(0.022,0.022,0.03,10), 0x908070, { roughness:0.55, metalness:0.2 });
+    pb.rotation.x = Math.PI/2; pb.position.set(0.46, BCY-0.42, BFR+0.028); mon.add(pb);
+    var led = mkMesh(new THREE.SphereGeometry(0.009,6,6), 0x44ff88, { roughness:0.2, emissive:0x22ff55, emissiveIntensity:4 });
+    led.position.set(0.43, BCY-0.35, BFR+0.046); mon.add(led);
+    [-0.38,-0.20,-0.02,0.16,0.34].forEach(sx => {
+      var slot = mkMesh(new THREE.BoxGeometry(0.1,0.007,0.16), CDARK, { roughness:0.95 });
+      slot.position.set(sx, BCY+0.62, -0.1); mon.add(slot);
+    });
+    mon.rotation.x = 0.06; mon.scale.set(1.4, 1.4, 1.4);
+    return mon;
+  },
+
+  keyboard() {
+    var g = new THREE.Group();
+    var KB_W=1.52, KB_H=0.068, KB_D=0.50;
+    var KB_WHITE=0xf3f1f8, KB_PLATE=0xe6e2f2, KB_PURPLE=0xbfb0e6;
+    var KEY_H=0.032, KEY_Y=KB_H/2+0.017;
+    var ROW_Z0=-0.185, ROW_DZ=0.092, KEY_W=0.086, KEY_D=0.078, KEY_R=0.018;
+    var COL_X0=-0.687, COL_DX=0.090;
+
+    g.add(mkMesh(roundedBoxGeo(KB_W, KB_H, KB_D, 0.028, 3), KB_WHITE, { roughness:0.45, metalness:0.02 }));
+    var plate = mkMesh(roundedBoxGeo(KB_W-0.056, 0.009, KB_D-0.044, 0.014, 2), KB_PLATE, { roughness:0.62 });
+    plate.position.y = KB_H/2+0.005; g.add(plate);
+
+    for (var row=0; row<4; row++) {
+      for (var col=0; col<13; col++) {
+        if (row===0 && col>=11) continue;
+        var cap = mkMesh(roundedBoxGeo(KEY_W, KEY_H, KEY_D, KEY_R, 2), KB_PURPLE, { roughness:0.58 });
+        cap.position.set(COL_X0+col*COL_DX, KEY_Y, ROW_Z0+row*ROW_DZ);
+        g.add(cap);
+      }
+    }
+    var SPACE_Z = ROW_Z0 + 4*ROW_DZ;
+    var space = mkMesh(roundedBoxGeo(0.46, KEY_H, KEY_D, KEY_R, 2), KB_PURPLE, { roughness:0.58 });
+    space.position.set(-0.02, KEY_Y, SPACE_Z); g.add(space);
+    [-0.54, 0.50].forEach(sx => {
+      var mod = mkMesh(roundedBoxGeo(0.090, KEY_H, KEY_D, KEY_R, 2), KB_PURPLE, { roughness:0.58 });
+      mod.position.set(sx, KEY_Y, SPACE_Z); g.add(mod);
+    });
+    var KNOB_X=0.585, KNOB_Z=ROW_Z0;
+    var pad = mkMesh(roundedBoxGeo(0.240, 0.010, KEY_D+0.006, 0.012, 2), KB_PLATE, { roughness:0.6 });
+    pad.position.set(KNOB_X, KB_H/2+0.006, KNOB_Z); g.add(pad);
+    var knob = mkMesh(new THREE.CylinderGeometry(0.032,0.032,0.036,28), 0xd8d8e0, { roughness:0.12, metalness:0.92 });
+    knob.position.set(KNOB_X, KB_H/2+0.024, KNOB_Z); g.add(knob);
+    var ring = mkMesh(new THREE.TorusGeometry(0.023,0.006,5,28), 0xc8c8d2, { roughness:0.08, metalness:0.95 });
+    ring.rotation.x = Math.PI/2; ring.position.set(KNOB_X, KB_H/2+0.042, KNOB_Z); g.add(ring);
+    var ind = mkMesh(new THREE.BoxGeometry(0.004,0.038,0.004), 0x888888, { roughness:0.3, metalness:0.8 });
+    ind.position.set(KNOB_X, KB_H/2+0.024, KNOB_Z-0.026); g.add(ind);
+    return g;
+  },
+
+  mouse() {
+    var g = new THREE.Group();
+    g.add(mkMesh(roundedBoxGeo(0.176, 0.074, 0.296, 0.036, 3), 0x1e1e1e, { roughness:0.6, metalness:0.25 }));
+    var ml = mkMesh(roundedBoxGeo(0.077, 0.014, 0.141, 0.012, 2), 0x2a2a2a, { roughness:0.6 });
+    ml.position.set(-0.040, 0.044, -0.061); g.add(ml);
+    var mr = mkMesh(roundedBoxGeo(0.077, 0.014, 0.141, 0.012, 2), 0x2a2a2a, { roughness:0.6 });
+    mr.position.set( 0.040, 0.044, -0.061); g.add(mr);
+    var sw = mkMesh(new THREE.CylinderGeometry(0.018,0.018,0.080,10), 0x555555, { roughness:0.5 });
+    sw.rotation.z = Math.PI/2; sw.position.set(0, 0.046, -0.061); g.add(sw);
+    return g;
+  },
+
+  lamp() {
+    var g = new THREE.Group();
+    var poleH = 1.98;
+    var base = mkMesh(new THREE.CylinderGeometry(0.15,0.15,0.026,20), 0x888888, { roughness:0.5, metalness:0.5 });
+    base.position.y = 0.013; g.add(base);
+    var pole = mkMesh(new THREE.CylinderGeometry(0.018,0.018,poleH,12), 0x999999, { roughness:0.5, metalness:0.5 });
+    pole.position.y = 0.026 + poleH/2; g.add(pole);
+    var arm = mkMesh(roundedBoxGeo(0.44, 0.02, 0.02, 0.009, 2), 0x999999, { roughness:0.5, metalness:0.5 });
+    arm.position.set(-0.22, 0.026+poleH, 0); g.add(arm);
+    var shade = mkMesh(new THREE.CylinderGeometry(0.045,0.24,0.28,20), 0xd4881a, { roughness:0.85 });
+    shade.position.set(-0.44, 0.026+poleH-0.16, 0); g.add(shade);
+    var inner = mkMesh(new THREE.CylinderGeometry(0.04,0.23,0.27,20), 0xffdd88, { roughness:0.5, emissive:0xffbb44, emissiveIntensity:0.9, side:THREE.BackSide });
+    inner.position.copy(shade.position); g.add(inner);
+    return g;
+  },
+
+  mug() {
+    var g = new THREE.Group();
+    var body = mkMesh(new THREE.CylinderGeometry(0.22,0.18,0.42,28), 0xF7CB74, { roughness:0.7 });
+    body.position.y = 0.21; g.add(body);
+    var rim = mkMesh(new THREE.TorusGeometry(0.22,0.018,10,28), 0xe0b050, { roughness:0.6 });
+    rim.position.y = 0.42; g.add(rim);
+    var handle = mkMesh(new THREE.TorusGeometry(0.115,0.022,10,18,Math.PI), 0xe0b050, { roughness:0.6 });
+    handle.rotation.z = Math.PI/2; handle.position.set(0.3, 0.21, 0); g.add(handle);
+    var liquid = mkMesh(new THREE.CylinderGeometry(0.19,0.19,0.035,28), 0x5c3010, { roughness:0.05 });
+    liquid.position.y = 0.39; g.add(liquid);
+    return g;
+  },
+
+  books() {
+    var g = new THREE.Group();
+    var data = [
+      { color:0x1e46fa, w:0.78, h:0.075, d:0.54, xOff: 0.01  },
+      { color:0xfa1eef, w:0.73, h:0.08,  d:0.51, xOff:-0.01  },
+      { color:0xF7CB74, w:0.76, h:0.065, d:0.52, xOff: 0.008 },
+    ];
+    var y = 0;
+    data.forEach(b => {
+      var book = mkMesh(roundedBoxGeo(b.w, b.h, b.d, 0.009, 2), b.color, { roughness:0.85 });
+      book.position.set(b.xOff, y+b.h/2, 0); book.rotation.y = b.xOff*0.15;
+      g.add(book); y += b.h;
+    });
+    return g;
+  },
+
+  plant() {
+    var g = new THREE.Group();
+    var pot = mkMesh(new THREE.CylinderGeometry(0.2,0.16,0.32,20), 0xc96644, { roughness:0.9 });
+    pot.position.y = 0.16; g.add(pot);
+    var dirt = mkMesh(new THREE.CylinderGeometry(0.195,0.195,0.03,20), 0x2d1f0e, { roughness:1.0 });
+    dirt.position.y = 0.33; g.add(dirt);
+    var stem = mkMesh(new THREE.CylinderGeometry(0.015,0.02,0.22,10), 0x4a6b3a, { roughness:0.9 });
+    stem.position.y = 0.44; g.add(stem);
+    [[0,0.62,0,0.17],[-0.13,0.56,0.09,0.14],[0.14,0.55,-0.08,0.14],[0.06,0.53,0.12,0.12],[-0.07,0.51,-0.12,0.12]].forEach(lp => {
+      var leaf = mkMesh(new THREE.SphereGeometry(lp[3],10,8), 0x4a7c59, { roughness:0.9 });
+      leaf.position.set(lp[0], lp[1], lp[2]); g.add(leaf);
+    });
+    return g;
+  },
+
+  notebook() {
+    var g = new THREE.Group();
+    g.add(mkMesh(roundedBoxGeo(0.60, 0.04, 0.46, 0.02, 2), 0xffe4b5, { roughness:0.9 }));
+    var spine = mkMesh(roundedBoxGeo(0.035, 0.045, 0.46, 0.01, 2), 0xccaa88, { roughness:0.8 });
+    spine.position.x = -0.318; g.add(spine);
+    for (var i=0; i<5; i++) {
+      var line = mkMesh(new THREE.BoxGeometry(0.44,0.003,0.008), 0xd4c0a0, { roughness:1.0 });
+      line.position.set(0.06, 0.022, -0.16+i*0.080); g.add(line);
+    }
+    return g;
+  },
+
+  pencil() {
+    var g = new THREE.Group();
+    g.add(mkMesh(new THREE.CylinderGeometry(0.025,0.025,0.9,8), 0xF7CB74, { roughness:0.8 }));
+    var tip = mkMesh(new THREE.ConeGeometry(0.025,0.08,8), 0xf5d5a0, { roughness:0.9 });
+    tip.position.y = -0.49; g.add(tip);
+    var eraser = mkMesh(new THREE.CylinderGeometry(0.027,0.027,0.055,8), 0xffaaaa, { roughness:0.6 });
+    eraser.position.y = 0.478; g.add(eraser);
+    return g;
+  },
+
+  sticky() {
+    var g = new THREE.Group();
+    g.add(mkMesh(roundedBoxGeo(0.52, 0.008, 0.52, 0.016, 2), 0xfff176, { roughness:0.95 }));
+    for (var j=0; j<3; j++) {
+      var ln = mkMesh(new THREE.BoxGeometry(0.36,0.002,0.008), 0xe8e068, { roughness:1.0 });
+      ln.position.set(0, 0.006, -0.12+j*0.12); g.add(ln);
+    }
+    return g;
+  },
+
+  // ── Crab Cat hipper ──────────────────────────────────────────────────────
+  crabCat() {
+    var g = new THREE.Group();
+    var CRAB=0xd42a2a, H_CREAM=0xf5ddb8, H_DARK=0x1e1006, H_PINK=0xf0a0a0;
+
+    // Body / shell
+    var body = mkMesh(new THREE.SphereGeometry(0.130,16,12), CRAB, { roughness:0.68 });
+    body.scale.set(1.0, 0.90, 0.80); g.add(body);
+
+    // Cream face pad
+    var face = mkMesh(new THREE.SphereGeometry(0.086,12,10), H_CREAM, { roughness:0.80 });
+    face.scale.set(0.94, 0.94, 0.42); face.position.set(0,-0.008,0.090); g.add(face);
+
+    // Eyes
+    [-0.036, 0.036].forEach(ex => {
+      var iris = mkMesh(new THREE.SphereGeometry(0.017,8,8), 0x4a78cc, { roughness:0.25 });
+      iris.position.set(ex, 0.014, 0.162); g.add(iris);
+      var pupil = mkMesh(new THREE.SphereGeometry(0.010,7,7), H_DARK, { roughness:0.15 });
+      pupil.position.set(ex, 0.014, 0.166); g.add(pupil);
+      var shine = mkMesh(new THREE.SphereGeometry(0.004,5,5), 0xffffff, { roughness:0, emissive:0xffffff, emissiveIntensity:0.6 });
+      shine.position.set(ex+0.007, 0.022, 0.168); g.add(shine);
+    });
+
+    // Nose
+    var nose = mkMesh(new THREE.SphereGeometry(0.010,7,6), H_PINK, { roughness:0.6 });
+    nose.scale.set(1.3,0.75,0.5); nose.position.set(0,-0.010,0.167); g.add(nose);
+
+    // Shell ridges on top
+    [-0.068, 0, 0.068].forEach(bx => {
+      var bump = mkMesh(new THREE.SphereGeometry(0.030,8,7), CRAB, { roughness:0.65 });
+      bump.scale.set(1.0,0.65,0.80); bump.position.set(bx,0.112,-0.010); g.add(bump);
+    });
+
+    // Antennae
+    [-0.052, 0.052].forEach(ax => {
+      var stalk = mkMesh(new THREE.CylinderGeometry(0.006,0.006,0.080,6), H_DARK, { roughness:0.5 });
+      stalk.position.set(ax,0.178,0.010); g.add(stalk);
+      var ball = mkMesh(new THREE.SphereGeometry(0.014,7,7), H_DARK, { roughness:0.4 });
+      ball.position.set(ax,0.224,0.010); g.add(ball);
+    });
+
+    // Paws
+    [-0.058, 0.058].forEach(px => {
+      var paw = mkMesh(new THREE.SphereGeometry(0.036,8,7), H_CREAM, { roughness:0.85 });
+      paw.scale.set(1.0,0.55,0.75); paw.position.set(px,-0.094,0.096); g.add(paw);
+    });
+
+    return g;
+  },
+
+  // ── Ghost / Hood Cat hipper ──────────────────────────────────────────────
+  ghostCat() {
+    var g = new THREE.Group();
+    var HOOD=0xeeecea, HOOD_SHD=0xd8d6d2, H_CREAM=0xf5ddb8, H_DARK=0x1e1006, H_PINK=0xf0a0a0;
+
+    // Hood body
+    var hood = mkMesh(new THREE.SphereGeometry(0.128,16,12), HOOD, { roughness:0.88 });
+    hood.scale.set(0.94,1.12,0.88); g.add(hood);
+
+    // Inner shadow recess
+    var recess = mkMesh(new THREE.SphereGeometry(0.082,12,10), 0xbcbab6, { roughness:0.9 });
+    recess.scale.set(0.82,0.82,0.36); recess.position.set(0,-0.006,0.092); g.add(recess);
+
+    // Cat face
+    var face = mkMesh(new THREE.SphereGeometry(0.068,12,10), H_CREAM, { roughness:0.80 });
+    face.scale.set(0.88,0.88,0.42); face.position.set(0,-0.004,0.100); g.add(face);
+
+    // Eyes
+    [-0.030, 0.030].forEach(ex => {
+      var iris = mkMesh(new THREE.SphereGeometry(0.016,8,8), 0x6690bb, { roughness:0.25 });
+      iris.position.set(ex, 0.010, 0.158); g.add(iris);
+      var pupil = mkMesh(new THREE.SphereGeometry(0.009,7,7), H_DARK, { roughness:0.15 });
+      pupil.position.set(ex, 0.010, 0.162); g.add(pupil);
+      var shine = mkMesh(new THREE.SphereGeometry(0.004,5,5), 0xffffff, { roughness:0, emissive:0xffffff, emissiveIntensity:0.6 });
+      shine.position.set(ex+0.007, 0.018, 0.164); g.add(shine);
+    });
+
+    // Nose
+    var nose = mkMesh(new THREE.SphereGeometry(0.009,7,6), 0xddaaaa, { roughness:0.6 });
+    nose.scale.set(1.3,0.75,0.5); nose.position.set(0,-0.010,0.160); g.add(nose);
+
+    // Ears poking out of hood
+    [-0.058, 0.058].forEach(ex => {
+      var ear = mkMesh(new THREE.ConeGeometry(0.026,0.044,7), HOOD, { roughness:0.85 });
+      ear.rotation.z = ex>0 ? 0.28 : -0.28; ear.position.set(ex,0.148,0.038); g.add(ear);
+      var inner = mkMesh(new THREE.ConeGeometry(0.014,0.026,7), H_PINK, { roughness:0.85 });
+      inner.rotation.z = ex>0 ? 0.28 : -0.28; inner.position.set(ex*0.98,0.148,0.044); g.add(inner);
+    });
+
+    // Hood rim arc
+    var rim = mkMesh(new THREE.TorusGeometry(0.076,0.010,5,20,Math.PI*1.1), HOOD_SHD, { roughness:0.88 });
+    rim.rotation.x = Math.PI/2; rim.rotation.z = -Math.PI*0.05;
+    rim.position.set(0,-0.058,0.088); g.add(rim);
+
+    // Paws
+    [-0.098, 0.098].forEach(px => {
+      var paw = mkMesh(new THREE.SphereGeometry(0.036,8,7), HOOD, { roughness:0.85 });
+      paw.scale.set(0.72,0.52,0.78); paw.position.set(px,-0.072,0.054); g.add(paw);
+    });
+
+    return g;
+  },
+
+  corkboard() {
+    var g = new THREE.Group();
+    var CK_W=1.74, CK_H=1.10;
+    g.add(mkMesh(new THREE.BoxGeometry(CK_W, CK_H, 0.048), 0xb8874e, { roughness:0.97 }));
+    var FT=0.040, FD=0.068, FC=0x7a5230;
+    var off = [[0,CK_H/2+FT/2],[0,-CK_H/2-FT/2],[-CK_W/2-FT/2,0],[CK_W/2+FT/2,0]];
+    [new THREE.BoxGeometry(CK_W+FT*2,FT,FD), new THREE.BoxGeometry(CK_W+FT*2,FT,FD),
+     new THREE.BoxGeometry(FT,CK_H+FT*2,FD), new THREE.BoxGeometry(FT,CK_H+FT*2,FD)].forEach((geo,i) => {
+      var f = mkMesh(geo, FC, { roughness:0.88 }); f.position.set(off[i][0], off[i][1], 0.008); g.add(f);
+    });
+    [{dx:-0.52,dy:0.34,col:0xff3333},{dx:0.24,dy:0.30,col:0x3399ff},{dx:0.60,dy:0.08,col:0xffcc00},{dx:-0.20,dy:-0.10,col:0x44dd88},{dx:0.38,dy:-0.26,col:0xff88cc}].forEach(p => {
+      var head = mkMesh(new THREE.SphereGeometry(0.024,10,10), p.col, { roughness:0.3 });
+      head.position.set(p.dx, p.dy, 0.032); g.add(head);
+      var stem = mkMesh(new THREE.CylinderGeometry(0.005,0.005,0.050,6), 0xcccccc, { roughness:0.3, metalness:0.85 });
+      stem.rotation.x = Math.PI/2; stem.position.set(p.dx, p.dy, 0.007); g.add(stem);
+    });
+    [{dx:-0.42,dy:0.17,w:0.38,h:0.32,col:0xfff176,rz:-0.07},{dx:0.26,dy:0.13,w:0.40,h:0.34,col:0xffb3c1,rz:0.08},{dx:-0.10,dy:-0.22,w:0.36,h:0.30,col:0xb3e5fc,rz:-0.05},{dx:0.54,dy:-0.14,w:0.30,h:0.27,col:0xc8e6c9,rz:0.10}].forEach(n => {
+      var sn = mkMesh(new THREE.BoxGeometry(n.w,n.h,0.006), n.col, { roughness:0.94 });
+      sn.rotation.z = n.rz; sn.position.set(n.dx, n.dy, 0.008); g.add(sn);
+      for (var li=0; li<3; li++) {
+        var ln = mkMesh(new THREE.BoxGeometry(n.w*0.72,0.010,0.007), 0xaaaaaa, { roughness:1.0 });
+        ln.rotation.z = n.rz; ln.position.set(n.dx, n.dy-0.055+li*0.060, 0.013); g.add(ln);
+      }
+    });
+    var todo = mkMesh(new THREE.BoxGeometry(0.30,0.44,0.005), 0xfdfcf7, { roughness:0.92 });
+    todo.rotation.z = 0.025; todo.position.set(-0.58, -0.20, 0.008); g.add(todo);
+    for (var tli=0; tli<5; tli++) {
+      var tln = mkMesh(new THREE.BoxGeometry(0.23,0.009,0.006), 0xccccbb, { roughness:1.0 });
+      tln.rotation.z = 0.025; tln.position.set(-0.58, -0.36+tli*0.076, 0.013); g.add(tln);
+    }
+    return g;
+  },
+
+  headphones() {
+    var g = new THREE.Group();
+    var HP_CREAM=0xf0ede6, HP_GRAY=0xdedad4, HP_METAL=0xcac6be;
+    var bandCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.245,0,0), new THREE.Vector3(-0.195,0.16,0),
+      new THREE.Vector3(0,0.27,0),   new THREE.Vector3(0.195,0.16,0),
+      new THREE.Vector3(0.245,0,0)
+    ]);
+    g.add(mkMesh(new THREE.TubeGeometry(bandCurve,28,0.012,10,false), HP_METAL, { roughness:0.22, metalness:0.60 }));
+    var padCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.130,0.11,0), new THREE.Vector3(0,0.25,0), new THREE.Vector3(0.130,0.11,0)
+    ]);
+    g.add(mkMesh(new THREE.TubeGeometry(padCurve,16,0.044,8,false), HP_GRAY, { roughness:0.88 }));
+    [-1,1].forEach(side => {
+      var sleeve = mkMesh(roundedBoxGeo(0.030,0.140,0.026,0.009,2), HP_METAL, { roughness:0.35, metalness:0.40 });
+      sleeve.position.set(side*0.242, -0.070, 0); g.add(sleeve);
+    });
+    [-1,1].forEach(side => {
+      var cup = mkMesh(new THREE.SphereGeometry(1,26,18), HP_CREAM, { roughness:0.52, metalness:0.03 });
+      cup.scale.set(0.128,0.152,0.074); cup.position.set(side*0.248, -0.178, 0); g.add(cup);
+      var ring = mkMesh(new THREE.TorusGeometry(0.092,0.026,6,24), HP_GRAY, { roughness:0.92 });
+      ring.position.set(side*0.248, -0.178, 0.076); g.add(ring);
+      [{ox:0,oy:0.040,r:0.018,col:0x9ec8e8,sides:5},{ox:0.052*side,oy:-0.020,r:0.012,col:0xe8aac0,sides:4},{ox:-0.048*side,oy:-0.045,r:0.011,col:0x9ad4b8,sides:6},{ox:0.018*side,oy:-0.068,r:0.008,col:0xf0d898,sides:5},{ox:-0.030*side,oy:0.060,r:0.007,col:0xc4a8e8,sides:4}].forEach(s => {
+        var stk = mkMesh(new THREE.CircleGeometry(s.r,s.sides), s.col, { roughness:0.75, emissive:s.col, emissiveIntensity:0.10 });
+        stk.position.set(side*0.248+s.ox, -0.178+s.oy, 0.078); g.add(stk);
+      });
+    });
+    return g;
+  },
+
+  pegboard() {
+    var g = new THREE.Group();
+    var PG_W=0.82, PG_H=0.96;
+    g.add(mkMesh(new THREE.BoxGeometry(PG_W, PG_H, 0.028), 0xe8d8b8, { roughness:0.90 }));
+    for (var pgr=0; pgr<7; pgr++) {
+      for (var pgc=0; pgc<6; pgc++) {
+        var hole = mkMesh(new THREE.CircleGeometry(0.018,8), 0x1a1208, { roughness:1.0 });
+        hole.position.set(-PG_W/2+(PG_W/7)*(pgc+1), -PG_H/2+(PG_H/8)*(pgr+1), 0.015); g.add(hole);
+      }
+    }
+    [{w:PG_W+0.044,h:0.030,x:0,y:PG_H/2+0.015},{w:PG_W+0.044,h:0.030,x:0,y:-PG_H/2-0.015},{w:0.030,h:PG_H+0.044,x:-PG_W/2-0.015,y:0},{w:0.030,h:PG_H+0.044,x:PG_W/2+0.015,y:0}].forEach(f => {
+      var fm = mkMesh(new THREE.BoxGeometry(f.w,f.h,0.042), 0xc8a055, { roughness:0.72 });
+      fm.position.set(f.x, f.y, 0); g.add(fm);
+    });
+    var hp = mkMesh(new THREE.CylinderGeometry(0.009,0.009,0.055,10), 0xb8b8b8, { roughness:0.2, metalness:0.85 });
+    hp.position.set(0, 0.30, 0.042); g.add(hp);
+    var ha = mkMesh(new THREE.CylinderGeometry(0.009,0.009,0.080,10), 0xb8b8b8, { roughness:0.2, metalness:0.85 });
+    ha.rotation.x = Math.PI/2; ha.position.set(0, 0.328, 0.082); g.add(ha);
+    var ht = mkMesh(new THREE.SphereGeometry(0.011,8,8), 0xb8b8b8, { roughness:0.2, metalness:0.85 });
+    ht.position.set(0, 0.328, 0.122); g.add(ht);
+    [{dx:-0.22,dy:-0.10},{dx:0.22,dy:-0.10}].forEach(h => {
+      var ep = mkMesh(new THREE.CylinderGeometry(0.007,0.007,0.050,8), 0xb0b0b0, { roughness:0.2, metalness:0.85 });
+      ep.position.set(h.dx, h.dy, 0.040); g.add(ep);
+      var ea = mkMesh(new THREE.CylinderGeometry(0.007,0.007,0.058,8), 0xb0b0b0, { roughness:0.2, metalness:0.85 });
+      ea.rotation.x = Math.PI/2; ea.position.set(h.dx, h.dy+0.025, 0.069); g.add(ea);
+    });
+    return g;
+  },
+
+  upperShelf() {
+    var g = new THREE.Group();
+    var SH_W=2.10, SH_H=0.080, SH_D=0.28, SHT=SH_H/2;
+    g.add(mkMesh(roundedBoxGeo(SH_W, SH_H, SH_D, 0.014, 2), 0x9c6b3e, { roughness:0.88 }));
+    // Books
+    [{color:0xcc3333,w:0.11,h:0.32,d:0.22,dx:-0.82},{color:0x3388cc,w:0.14,h:0.27,d:0.22,dx:-0.68},{color:0x44bb77,w:0.10,h:0.30,d:0.22,dx:-0.55},{color:0xe8a030,w:0.12,h:0.24,d:0.22,dx:-0.43}].forEach(b => {
+      var sb = mkMesh(roundedBoxGeo(b.w,b.h,b.d,0.008,2), b.color, { roughness:0.85 });
+      sb.position.set(b.dx, SHT+b.h/2, 0); g.add(sb);
+    });
+    var bookend = mkMesh(roundedBoxGeo(0.04,0.20,0.22,0.008,2), 0x888888, { roughness:0.5, metalness:0.4 });
+    bookend.position.set(-0.30, SHT+0.10, 0); g.add(bookend);
+    // Succulent
+    var pot = mkMesh(new THREE.CylinderGeometry(0.082,0.065,0.11,16), 0xb85c40, { roughness:0.9 });
+    pot.position.set(0.16, SHT+0.055, 0); g.add(pot);
+    var sdirt = mkMesh(new THREE.CylinderGeometry(0.076,0.076,0.015,16), 0x2d1f0e, { roughness:1.0 });
+    sdirt.position.set(0.16, SHT+0.112, 0); g.add(sdirt);
+    [[0,0.068,0,0.058],[-0.062,0.057,0.042,0.050],[0.063,0.054,-0.038,0.050],[0.016,0.052,0.060,0.044]].forEach(lp => {
+      var sl = mkMesh(new THREE.SphereGeometry(lp[3],8,7), 0x5aaa70, { roughness:0.9 });
+      sl.scale.y = 1.45; sl.position.set(0.16+lp[0], SHT+0.120+lp[1], lp[2]); g.add(sl);
+    });
+    // Snow globe
+    var gbBase = mkMesh(roundedBoxGeo(0.14,0.044,0.14,0.010,2), 0xbbbbbb, { roughness:0.35, metalness:0.5 });
+    gbBase.position.set(0.65, SHT+0.022, 0); g.add(gbBase);
+    var gbGlass = mkMesh(new THREE.SphereGeometry(0.104,20,16), 0xd0e8ff, { roughness:0.0, metalness:0.05, transparent:true, opacity:0.50, emissive:0x88aaee, emissiveIntensity:0.15 });
+    gbGlass.position.set(0.65, SHT+0.044+0.104, 0); g.add(gbGlass);
+    [0.026,0.019].forEach((r,i) => {
+      var sm = mkMesh(new THREE.SphereGeometry(r,8,8), 0xf0f0f0, { roughness:0.9 });
+      sm.position.set(0.65, SHT+0.044+0.020+r+(i===1?0.058:0), 0); g.add(sm);
+    });
+    return g;
+  },
+
+  lowerShelf() {
+    var g = new THREE.Group();
+    var SH_W=2.10, SH_H=0.080, SH_D=0.28, SHT=SH_H/2;
+    g.add(mkMesh(roundedBoxGeo(SH_W, SH_H, SH_D, 0.014, 2), 0x9c6b3e, { roughness:0.88 }));
+    // Candles
+    [{dx:-0.78,cr:0.040,ch:0.28,col:0xfff8e7,fcol:0xff9922},{dx:-0.62,cr:0.032,ch:0.18,col:0xffe4e1,fcol:0xff7744}].forEach(c => {
+      var body = mkMesh(new THREE.CylinderGeometry(c.cr,c.cr,c.ch,16), c.col, { roughness:0.85 });
+      body.position.set(c.dx, SHT+c.ch/2, 0); g.add(body);
+      var flame = mkMesh(new THREE.ConeGeometry(c.cr*0.45,c.cr*1.6,8), c.fcol, { roughness:0.4, emissive:c.fcol, emissiveIntensity:0.9 });
+      flame.position.set(c.dx, SHT+c.ch+c.cr*0.8, 0); g.add(flame);
+      var saucer = mkMesh(new THREE.CylinderGeometry(c.cr+0.018,c.cr+0.014,0.012,16), 0xd0c090, { roughness:0.6 });
+      saucer.position.set(c.dx, SHT+0.006, 0); g.add(saucer);
+    });
+    // Ceramic jar
+    var jb = mkMesh(new THREE.CylinderGeometry(0.062,0.055,0.16,18), 0x7eb8c9, { roughness:0.55, metalness:0.04 });
+    jb.position.set(-0.34, SHT+0.080, 0); g.add(jb);
+    var jl = mkMesh(new THREE.CylinderGeometry(0.066,0.063,0.024,18), 0x6aa8ba, { roughness:0.50 });
+    jl.position.set(-0.34, SHT+0.172, 0); g.add(jl);
+    var jk = mkMesh(new THREE.SphereGeometry(0.018,10,8), 0x6aa8ba, { roughness:0.5 });
+    jk.position.set(-0.34, SHT+0.196, 0); g.add(jk);
+    // Photo frame
+    var fb = mkMesh(roundedBoxGeo(0.18,0.24,0.018,0.008,2), 0x2a1f12, { roughness:0.7 });
+    fb.position.set(0.10, SHT+0.120, 0); g.add(fb);
+    var fp = mkMesh(new THREE.BoxGeometry(0.130,0.190,0.006), 0xffd4a8, { roughness:0.9 });
+    fp.position.set(0.10, SHT+0.120, 0.010); g.add(fp);
+    // Pothos
+    var pp = mkMesh(new THREE.CylinderGeometry(0.070,0.056,0.095,14), 0x8b6040, { roughness:0.92 });
+    pp.position.set(0.44, SHT+0.048, 0); g.add(pp);
+    var pd = mkMesh(new THREE.CylinderGeometry(0.064,0.064,0.012,14), 0x2d1f0e, { roughness:1.0 });
+    pd.position.set(0.44, SHT+0.100, 0); g.add(pd);
+    [[0,0.040,0,0.052],[-0.055,0.030,0.030,0.044],[0.055,0.028,-0.028,0.044],[-0.028,0.020,-0.050,0.040],[0.038,0.018,0.052,0.038]].forEach(lp => {
+      var leaf = mkMesh(new THREE.SphereGeometry(lp[3],7,6), 0x4a9a55, { roughness:0.9 });
+      leaf.scale.set(1.0,0.55,1.3); leaf.position.set(0.44+lp[0], SHT+0.106+lp[1], lp[2]); g.add(leaf);
+    });
+    // Alarm clock
+    var cb = mkMesh(roundedBoxGeo(0.11,0.11,0.060,0.030,2), 0xe84a4a, { roughness:0.6 });
+    cb.position.set(0.74, SHT+0.055, 0); g.add(cb);
+    var cf = mkMesh(new THREE.CircleGeometry(0.042,20), 0xfff8f0, { roughness:0.9 });
+    cf.position.set(0.74, SHT+0.055, 0.031); g.add(cf);
+    var chr = mkMesh(new THREE.BoxGeometry(0.004,0.028,0.004), 0x333333, { roughness:0.5 });
+    chr.position.set(0.74, SHT+0.062, 0.033); g.add(chr);
+    var cmn = mkMesh(new THREE.BoxGeometry(0.003,0.036,0.003), 0x333333, { roughness:0.5 });
+    cmn.rotation.z = -0.8; cmn.position.set(0.74, SHT+0.060, 0.034); g.add(cmn);
+    [-0.030,0.030].forEach(bx => {
+      var bell = mkMesh(new THREE.SphereGeometry(0.018,10,8), 0xd03030, { roughness:0.5, metalness:0.3 });
+      bell.position.set(0.74+bx, SHT+0.115, 0); g.add(bell);
+    });
+    return g;
+  },
+
+};
+
+// ── Color panel ───────────────────────────────────────────────────────────────
+// Maps: originalHex → { newHex, materials[] }
+let colorEntries = [];
+
+// Pretty name hints for common colors
+const COLOR_NAMES = {
+  'f7cb74':'Yellow (mug/pencil/books)', 'e0b050':'Gold (rim/handle)',
+  '5c3010':'Coffee brown', '1e46fa':'Blue (book)', 'fa1eef':'Pink (book)',
+  'f3f1f8':'Keyboard white', 'e6e2f2':'Key plate', 'bfb0e6':'Lavender keys',
+  'd8d8e0':'Knob silver', '1e1e1e':'Mouse dark', '2a2a2a':'Mouse buttons',
+  '9c6b3e':'Wood (desk/shelf)', '6b4826':'Dark wood (legs)', '7a5230':'Desk edge',
+  'e2d6c4':'Monitor cream', 'c8bcaa':'Monitor dark cream', '181412':'Screen bezel',
+  'f0ede6':'Headphone cream', 'dedad4':'Headphone gray', 'cac6be':'HP metal',
+  'b8874e':'Cork', '7a5230':'Cork frame', 'fff176':'Yellow sticky',
+  'ffb3c1':'Pink sticky', 'b3e5fc':'Blue sticky', 'c8e6c9':'Green sticky',
+  'c96644':'Terracotta pot', '4a7c59':'Plant leaves', 'ffe4b5':'Notebook cover',
+  'e84a4a':'Red alarm clock', '7eb8c9':'Teal jar', 'd4881a':'Lamp shade',
+  'ff3333':'Red pin', '3399ff':'Blue pin', 'ffcc00':'Yellow pin',
+  '44dd88':'Green pin', 'ff88cc':'Pink pin',
+};
+
+function hexToThree(hex) {
+  return new THREE.Color(hex);
+}
+
+function threeToHex(color) {
+  return '#' + color.getHexString();
+}
+
+function buildColorPanel(obj) {
+  colorEntries = [];
+  const seen = new Map(); // origHex → entry
+
+  obj.traverse(child => {
+    if (!child.isMesh || !child.material) return;
+    const mat = child.material;
+    const col = mat.color;
+    if (!col) return;
+    const origHex = '#' + col.getHexString();
+    if (!seen.has(origHex)) {
+      const entry = { origHex, currentHex: origHex, materials: [] };
+      seen.set(origHex, entry);
+      colorEntries.push(entry);
+    }
+    seen.get(origHex).materials.push(mat);
+  });
+
+  const list = document.getElementById('colorList');
+  const noObj = document.getElementById('noObject');
+  noObj.style.display = 'none';
+  list.innerHTML = '';
+
+  colorEntries.forEach((entry, i) => {
+    const row = document.createElement('div');
+    row.className = 'color-row';
+
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.value = entry.origHex;
+    picker.title = entry.origHex;
+    picker.addEventListener('input', e => {
+      entry.currentHex = e.target.value;
+      entry.materials.forEach(m => m.color.set(e.target.value));
+    });
+
+    const lbl = document.createElement('div');
+    lbl.className = 'clabel';
+    const nameKey = entry.origHex.replace('#','').toLowerCase();
+    lbl.textContent = COLOR_NAMES[nameKey] || entry.origHex;
+    lbl.title = entry.origHex;
+
+    row.appendChild(picker);
+    row.appendChild(lbl);
+    list.appendChild(row);
+  });
+
+  document.getElementById('panelFooter').style.display = 'flex';
+  document.getElementById('copyOut').style.display = 'none';
+  document.getElementById('copyOut').textContent = '';
+}
+
+function resetColors() {
+  clearSelection();
+  colorEntries.forEach(entry => {
+    entry.materials.forEach(m => m.color.set(entry.origHex));
+    entry.currentHex = entry.origHex;
+  });
+  posChanges = [];
+  // Reload the whole object so positions reset too
+  if (activeBtn) load(activeBtn.dataset.key, activeBtn);
+  document.getElementById('copyOut').style.display = 'none';
+}
+
+function copyChanges() {
+  // Flush any active selection's position + rotation first
+  if (selectedMesh && !selectedMesh.userData.isNew) {
+    const p = selectedMesh.position, o = selState.origPos;
+    if (p.distanceTo(o) > 0.0005) {
+      posChanges.push({ color: selState.origColor,
+        from: `(${o.x.toFixed(3)}, ${o.y.toFixed(3)}, ${o.z.toFixed(3)})`,
+        to:   `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})` });
+      selState.origPos = selectedMesh.position.clone();
+    }
+    const r = selectedMesh.rotation, ro = selState.origRot;
+    if (Math.abs(r.x-ro.x)+Math.abs(r.y-ro.y)+Math.abs(r.z-ro.z) > 0.005) {
+      rotChanges.push({ color: selState.origColor,
+        from:  `(${(ro.x*180/Math.PI).toFixed(1)}°, ${(ro.y*180/Math.PI).toFixed(1)}°, ${(ro.z*180/Math.PI).toFixed(1)}°)`,
+        to:    `(${(r.x*180/Math.PI).toFixed(1)}°, ${(r.y*180/Math.PI).toFixed(1)}°, ${(r.z*180/Math.PI).toFixed(1)}°)`,
+        toRad: `(${r.x.toFixed(3)}, ${r.y.toFixed(3)}, ${r.z.toFixed(3)})` });
+      selState.origRot = selectedMesh.rotation.clone();
+    }
+  }
+
+  const colorChanges = colorEntries.filter(e => e.currentHex !== e.origHex);
+  const out = document.getElementById('copyOut');
+
+  if (colorChanges.length === 0 && posChanges.length === 0 && rotChanges.length === 0 && addedShapes.length === 0) {
+    out.style.display = 'block';
+    out.textContent = '✓ No changes yet.';
+    return;
+  }
+
+  const lines = [];
+
+  if (colorChanges.length > 0) {
+    lines.push('=== Colors ===');
+    colorChanges.forEach(e => lines.push(`${e.origHex} → ${e.currentHex}`));
+  }
+
+  if (posChanges.length > 0) {
+    lines.push('');
+    lines.push('=== Positions ===');
+    posChanges.forEach(p => lines.push(`color ${p.color}  from ${p.from}  →  ${p.to}`));
+  }
+
+  if (rotChanges.length > 0) {
+    lines.push('');
+    lines.push('=== Rotations ===');
+    rotChanges.forEach(r => {
+      lines.push(`color ${r.color}  rotation: ${r.from}  →  ${r.to}`);
+      lines.push(`  .rotation.set${r.toRad}`);
+    });
+  }
+
+  if (addedShapes.length > 0) {
+    lines.push('');
+    lines.push('=== New Shapes (paste into factory) ===');
+    addedShapes.forEach((mesh, i) => {
+      const type  = mesh.userData.type;
+      const dims  = mesh.userData.dims;
+      const col   = '0x' + mesh.material.color.getHexString();
+      const pos   = mesh.position;
+      const name  = `newShape${i + 1}`;
+      lines.push(`var ${name} = mkMesh(${geoCode(type, dims)}, ${col}, { roughness: 0.85 });`);
+      lines.push(`${name}.position.set(${pos.x.toFixed(3)}, ${pos.y.toFixed(3)}, ${pos.z.toFixed(3)});`);
+      lines.push(`g.add(${name});`);
+      if (i < addedShapes.length - 1) lines.push('');
+    });
+  }
+
+  const text = lines.join('\n');
+  navigator.clipboard.writeText(text).catch(() => {});
+  out.style.display = 'block';
+  out.textContent = '✓ Copied!\n\n' + text;
+}
+
+// ── Shape primitives ──────────────────────────────────────────────────────────
+const SHAPE_DEFAULTS = {
+  box:      { w:0.30, h:0.30, d:0.30 },
+  sphere:   { r:0.20 },
+  cylinder: { rt:0.15, rb:0.15, h:0.40 },
+  cone:     { r:0.20, h:0.40 },
+  torus:    { r:0.20, tube:0.06 },
+  plane:    { w:0.40, h:0.40 },
+};
+const SHAPE_DIM_DEFS = {
+  box:      [{ id:'w', label:'Width',   min:0.01, max:4, step:0.01 },
+             { id:'h', label:'Height',  min:0.01, max:4, step:0.01 },
+             { id:'d', label:'Depth',   min:0.01, max:4, step:0.01 }],
+  sphere:   [{ id:'r', label:'Radius',  min:0.01, max:2, step:0.01 }],
+  cylinder: [{ id:'rt', label:'Top R',  min:0,    max:2, step:0.01 },
+             { id:'rb', label:'Bot R',  min:0,    max:2, step:0.01 },
+             { id:'h',  label:'Height', min:0.01, max:4, step:0.01 }],
+  cone:     [{ id:'r', label:'Radius',  min:0.01, max:2, step:0.01 },
+             { id:'h', label:'Height',  min:0.01, max:4, step:0.01 }],
+  torus:    [{ id:'r',    label:'Radius',   min:0.05, max:2,   step:0.005 },
+             { id:'tube', label:'Tube R',   min:0.01, max:0.5, step:0.005 }],
+  plane:    [{ id:'w', label:'Width',   min:0.01, max:4, step:0.01 },
+             { id:'h', label:'Height',  min:0.01, max:4, step:0.01 }],
+};
+
+function makeGeo(type, dims) {
+  switch (type) {
+    case 'box':      return new THREE.BoxGeometry(dims.w, dims.h, dims.d);
+    case 'sphere':   return new THREE.SphereGeometry(dims.r, 22, 16);
+    case 'cylinder': return new THREE.CylinderGeometry(dims.rt, dims.rb, dims.h, 22);
+    case 'cone':     return new THREE.ConeGeometry(dims.r, dims.h, 22);
+    case 'torus':    return new THREE.TorusGeometry(dims.r, dims.tube, 14, 36);
+    case 'plane':    return new THREE.PlaneGeometry(dims.w, dims.h);
+    default:         return new THREE.BoxGeometry(0.3, 0.3, 0.3);
+  }
+}
+
+function geoCode(type, dims) {
+  switch (type) {
+    case 'box':      return `new THREE.BoxGeometry(${dims.w}, ${dims.h}, ${dims.d})`;
+    case 'sphere':   return `new THREE.SphereGeometry(${dims.r}, 22, 16)`;
+    case 'cylinder': return `new THREE.CylinderGeometry(${dims.rt}, ${dims.rb}, ${dims.h}, 22)`;
+    case 'cone':     return `new THREE.ConeGeometry(${dims.r}, ${dims.h}, 22)`;
+    case 'torus':    return `new THREE.TorusGeometry(${dims.r}, ${dims.tube}, 14, 36)`;
+    case 'plane':    return `new THREE.PlaneGeometry(${dims.w}, ${dims.h})`;
+  }
+}
+
+let addedShapes = [];
+
+function addShape(type) {
+  const dims = { ...SHAPE_DEFAULTS[type] };
+  const mesh = mkMesh(makeGeo(type, dims), 0xaaaaaa, { roughness: 0.7 });
+
+  // Place above centre of current object (or at y=0.5 if nothing loaded)
+  let cy = 0.5;
+  if (current) {
+    const b = new THREE.Box3().setFromObject(current);
+    cy = b.getCenter(new THREE.Vector3()).y + 0.4;
+  }
+  mesh.position.set(0, cy, 0);
+  mesh.userData.isNew = true;
+  mesh.userData.type  = type;
+  mesh.userData.dims  = dims;
+
+  const target = current || scene;
+  target.add(mesh);
+  addedShapes.push(mesh);
+
+  clearSelection();
+  selectMesh(mesh);
+}
+
+function refreshDimSliders() {
+  const section = document.getElementById('dimSection');
+  if (!selectedMesh || !selectedMesh.userData.isNew) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+
+  const type = selectedMesh.userData.type;
+  const dims = selectedMesh.userData.dims;
+  const container = document.getElementById('dimSliders');
+  container.innerHTML = '';
+
+  SHAPE_DIM_DEFS[type].forEach(def => {
+    const row = document.createElement('div');
+    row.className = 'dim-row';
+
+    const lbl = document.createElement('label');
+    lbl.textContent = def.label;
+    lbl.title = def.label;
+
+    const sl = document.createElement('input');
+    sl.type = 'range'; sl.min = def.min; sl.max = def.max; sl.step = def.step;
+    sl.value = dims[def.id];
+
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.textContent = Number(dims[def.id]).toFixed(2);
+
+    sl.addEventListener('input', e => {
+      dims[def.id] = parseFloat(e.target.value);
+      val.textContent = dims[def.id].toFixed(2);
+      const old = selectedMesh.geometry;
+      selectedMesh.geometry = makeGeo(type, dims);
+      old.dispose();
+    });
+
+    row.appendChild(lbl); row.appendChild(sl); row.appendChild(val);
+    container.appendChild(row);
+  });
+}
+
+// ── Part selection ─────────────────────────────────────────────────────────────
+const pickRay   = new THREE.Raycaster();
+const pickMouse = new THREE.Vector2();
+let selectedMesh  = null;
+let selState      = {};  // origColor, origPos, origEmissive, origEI
+let posChanges    = [];  // { mesh, origPos, description }
+
+// Use pointer events — these fire independently of OrbitControls (which uses mouse events)
+let pdX = 0, pdY = 0;
+canvas.addEventListener('pointerdown', e => { pdX = e.clientX; pdY = e.clientY; });
+canvas.addEventListener('pointerup',   e => {
+  // Allow up to 8px movement to count as a click (more forgiving)
+  if (Math.hypot(e.clientX - pdX, e.clientY - pdY) < 8) handlePick(e);
+});
+
+function handlePick(e) {
+  const rect = canvas.getBoundingClientRect();
+  pickMouse.x = ((e.clientX - rect.left) / rect.width)  *  2 - 1;
+  pickMouse.y = ((e.clientY - rect.top)  / rect.height) * -2 + 1;
+  pickRay.setFromCamera(pickMouse, camera);
+
+  // Gather ALL meshes in scene (covers current object + any added shapes)
+  const meshes = [];
+  scene.traverse(c => { if (c.isMesh && c !== shadowPlane) meshes.push(c); });
+
+  const hits = pickRay.intersectObjects(meshes, false);
+  clearSelection();
+  if (hits.length > 0) {
+    selectMesh(hits[0].object);
+    lbl.textContent = '✦ Part selected — use sliders to edit';
+  } else {
+    if (activeBtn) lbl.textContent = activeBtn.textContent;
+  }
+}
+
+function selectMesh(mesh) {
+  selectedMesh = mesh;
+  selState = {
+    origColor:    '#' + mesh.material.color.getHexString(),
+    origPos:       mesh.position.clone(),
+    origRot:       mesh.rotation.clone(),
+    origEmissive:  mesh.material.emissive.clone(),
+    origEI:        mesh.material.emissiveIntensity,
+  };
+  // Highlight selected part — bright orange glow
+  mesh.material.emissive.set(0xff6600);
+  mesh.material.emissiveIntensity = 1.2;
+  mesh.material.needsUpdate = true;
+
+  // Update part panel
+  const pp = document.getElementById('partPanel');
+  pp.style.display = 'flex';
+
+  const picker = document.getElementById('partColorPicker');
+  picker.value = selState.origColor;
+  document.getElementById('partColorLabel').textContent = selState.origColor;
+
+  // Position sliders
+  ['X','Y','Z'].forEach(axis => {
+    const sl  = document.getElementById('sl' + axis);
+    const val = document.getElementById('val' + axis);
+    const v   = mesh.position[axis.toLowerCase()];
+    sl.value = v; val.textContent = v.toFixed(3);
+    sl.classList.remove('snap-flash');
+  });
+
+  // Rotation sliders
+  ['RX','RY','RZ'].forEach(axis => {
+    const sl  = document.getElementById('sl' + axis);
+    const val = document.getElementById('val' + axis);
+    const v   = mesh.rotation[axis.slice(1).toLowerCase()];
+    sl.value = v;
+    val.textContent = (v * 180 / Math.PI).toFixed(1) + '°';
+  });
+
+  // Wire up color picker for this part
+  picker.oninput = e => {
+    mesh.material.color.set(e.target.value);
+    mesh.material.emissive.set(0xff6600);  // keep highlight
+    mesh.material.emissiveIntensity = 0.25;
+    document.getElementById('partColorLabel').textContent = e.target.value;
+    if (mesh.userData.isNew) mesh.userData.color = e.target.value;
+    // Also update the object-level color panel entry if present
+    const entry = colorEntries.find(ce => ce.origHex === selState.origColor);
+    if (entry) { entry.currentHex = e.target.value; }
+  };
+
+  refreshDimSliders();
+  gizmo.attach(mesh);
+}
+
+// ── Snap ──────────────────────────────────────────────────────────────────────
+const SNAP_DIST = 0.06;
+
+function trySnap(axis, value, movingMesh) {
+  if (!movingMesh || !movingMesh.parent) return value;
+  let best = value, bestDist = SNAP_DIST;
+  movingMesh.parent.traverse(child => {
+    if (!child.isMesh || child === movingMesh) return;
+    const d = Math.abs(child.position[axis] - value);
+    if (d < bestDist) { bestDist = d; best = child.position[axis]; }
+  });
+  return best;
+}
+
+// Position sliders (with snap)
+['X','Y','Z'].forEach(axis => {
+  const sl    = document.getElementById('sl'   + axis);
+  const valEl = document.getElementById('val'  + axis);
+  const dot   = document.getElementById('snap' + axis);
+  sl.addEventListener('input', e => {
+    if (!selectedMesh) return;
+    let v = parseFloat(e.target.value);
+    const snapped = trySnap(axis.toLowerCase(), v, selectedMesh);
+    const didSnap = Math.abs(snapped - v) > 0.0001;
+    if (didSnap) {
+      v = snapped;
+      sl.value = v;
+      sl.classList.add('snap-flash');
+      if (dot) { dot.classList.add('on'); setTimeout(() => dot.classList.remove('on'), 600); }
+    } else {
+      sl.classList.remove('snap-flash');
+    }
+    selectedMesh.position[axis.toLowerCase()] = v;
+    valEl.textContent = v.toFixed(3);
+  });
+});
+
+// Rotation sliders
+let rotChanges = [];
+['RX','RY','RZ'].forEach(axis => {
+  const sl    = document.getElementById('sl'  + axis);
+  const valEl = document.getElementById('val' + axis);
+  sl.addEventListener('input', e => {
+    if (!selectedMesh) return;
+    const v = parseFloat(e.target.value);
+    selectedMesh.rotation[axis.slice(1).toLowerCase()] = v;
+    valEl.textContent = (v * 180 / Math.PI).toFixed(1) + '°';
+  });
+});
+
+function clearSelection() {
+  gizmo.detach();
+  if (selectedMesh) {
+    selectedMesh.material.emissive.copy(selState.origEmissive);
+    selectedMesh.material.emissiveIntensity = selState.origEI;
+    // Record position + rotation changes (only for existing parts, not new shapes)
+    if (!selectedMesh.userData.isNew) {
+      const p = selectedMesh.position, o = selState.origPos;
+      if (p.distanceTo(o) > 0.0005) {
+        posChanges.push({
+          color: selState.origColor,
+          from:  `(${o.x.toFixed(3)}, ${o.y.toFixed(3)}, ${o.z.toFixed(3)})`,
+          to:    `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})`,
+        });
+      }
+      const r = selectedMesh.rotation, ro = selState.origRot;
+      if (Math.abs(r.x-ro.x)+Math.abs(r.y-ro.y)+Math.abs(r.z-ro.z) > 0.005) {
+        rotChanges.push({
+          color: selState.origColor,
+          from:  `(${(ro.x*180/Math.PI).toFixed(1)}°, ${(ro.y*180/Math.PI).toFixed(1)}°, ${(ro.z*180/Math.PI).toFixed(1)}°)`,
+          to:    `(${(r.x*180/Math.PI).toFixed(1)}°, ${(r.y*180/Math.PI).toFixed(1)}°, ${(r.z*180/Math.PI).toFixed(1)}°)`,
+          toRad: `(${r.x.toFixed(3)}, ${r.y.toFixed(3)}, ${r.z.toFixed(3)})`,
+        });
+      }
+    }
+  }
+  selectedMesh = null;
+  document.getElementById('partPanel').style.display = 'none';
+  document.getElementById('dimSection').style.display = 'none';
+}
+
+// ── Gizmo mode switching ──────────────────────────────────────────────────────
+function setGizmoMode(mode) {
+  gizmo.setMode(mode);
+  const map = { translate:'T', rotate:'R', scale:'S' };
+  Object.keys(map).forEach(k => {
+    document.getElementById('mode' + map[k]).classList.toggle('active', k === mode);
+  });
+}
+
+// Keyboard shortcuts: W=move  E=rotate  R=scale  Esc=deselect
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+  switch (e.key.toLowerCase()) {
+    case 'w': setGizmoMode('translate'); break;
+    case 'e': setGizmoMode('rotate');    break;
+    case 'r': setGizmoMode('scale');     break;
+    case 'escape': clearSelection();     break;
+  }
+});
+
+// ── Load & auto-fit ───────────────────────────────────────────────────────────
+let current = null, activeBtn = null;
+
+function load(key, btn) {
+  clearSelection();
+  posChanges    = [];
+  rotChanges    = [];
+  addedShapes   = [];
+  if (current) scene.remove(current);
+  current = FACTORIES[key]();
+  scene.add(current);
+
+  // Compute bounding box → fit camera
+  const box    = new THREE.Box3().setFromObject(current);
+  const center = box.getCenter(new THREE.Vector3());
+  const size   = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  const dist   = (maxDim / (2 * Math.tan(camera.fov * Math.PI / 360))) * 2.2;
+
+  controls.target.copy(center);
+  camera.position.set(center.x + dist*0.55, center.y + dist*0.45, center.z + dist*0.90);
+  controls.update();
+
+  // Drop shadow plane to base of object
+  shadowPlane.position.y = box.min.y - 0.001;
+
+  lbl.textContent = btn.textContent;
+  if (activeBtn) activeBtn.classList.remove('active');
+  activeBtn = btn; btn.classList.add('active');
+
+  buildColorPanel(current);
+}
+
+// ── Animate ───────────────────────────────────────────────────────────────────
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+// ── Resize ────────────────────────────────────────────────────────────────────
+function resize() {
+  const w = vp.clientWidth, h = vp.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>

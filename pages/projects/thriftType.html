@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>lillianzhao – Thrift Type</title>
+  <link rel="stylesheet" href="../../css/style.css?v=47">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+  <link rel="icon" href="../../img/logo.jpg">
+  <script src="../../js/loader.js"></script>
+</head>
+
+<header id="navbar" class="navbar">
+  <nav>
+    <a class="nav-hello" href="../../index.html">hi, I'm Lillian :)</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <ul>
+      <li><a href="../../index.html">home</a></li>
+      <li><a href="../../projects.html">projects</a></li>
+      <li><a href="../../contactMe.html">contact</a></li>
+      <li><a href="../../funsies.html">funsies</a></li>
+    </ul>
+  </nav>
+</header>
+
+<body>
+  <div class="container">
+    <div class="row" style="margin-top: 0%;" id="Projects">
+      <a class="project-back" href="../../projects.html"><i class="fa-solid fa-arrow-left"></i> back to projects</a>
+      <div style="display:flex;">
+        <h2 class="kicker">(Persuasive Design)</h2>
+        <h1 class="title-long" style="color:black; font-size: 5.2vw;">Thrift Type.</h1>
+        <div class="iconsText">
+          <i class="fa-solid fa-shirt"></i>
+          <i class="fa-solid fa-recycle"></i>
+          <i class="fa-solid fa-ticket"></i>
+        </div>
+      </div>
+      <div class="see-more" style="flex-wrap:wrap; gap:0.4rem 1.6rem;">
+        <a href="https://lillian-zhao.github.io/thrift-personality-quiz/" target="_blank" rel="noopener">
+          <span><i style="color:rgb(255, 220, 46)" class="fa-solid fa-star"></i><u> Take the quiz</u> &#8594;</span>
+        </a>
+        <a href="https://medium.com/@lillian.m.zhao/persuasive-design-thread-lightly-b8015ca60e34" target="_blank" rel="noopener">
+          <span><i style="color:rgb(255, 220, 46)" class="fa-solid fa-star"></i><u> Case study</u> &#8594;</span>
+        </a>
+        <a href="https://github.com/lillian-zhao/thrift-personality-quiz" target="_blank" rel="noopener">
+          <span><i style="color:rgb(255, 220, 46)" class="fa-solid fa-star"></i><u> GitHub</u> &#8594;</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row show" style="margin-top: -2%; flex-direction: column;">
+    <div class="img" style="width:100%; height:auto;">
+      <img src="../../img/thrift-type.jpg" alt="Thrift Type quiz start screen on a laptop and a result on a phone" style="object-fit:contain; height:auto; width:100%;">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Context.</h2>
+      <p>
+        <b>Thrift Type</b> is a personality quiz that matches you to a secondhand shopper type, and to the resale
+        platform that fits it. I made it with Niki, Marissa, Jarrett, and Su Mae over 12 weeks in Fall 2026.
+      </p>
+      <p>
+        The goal was persuasion: get young shoppers to see thrifting as something exciting. Teaching them about
+        overconsumption came second.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>The Problem.</h2>
+      <p>
+        We designed for people who overconsume, can afford to skip fast fashion, and still avoid secondhand. To them,
+        used clothes feel dirty, or thrifting seems unlikely to have what they need.
+      </p>
+      <p>
+        A lecture about waste would not win that person over. A quiz about themselves might.
+      </p>
+    </div>
+  </div>
+
+  <div class="row show" style="flex-direction: column;">
+    <div class="text">
+      <h2>The Quiz.</h2>
+      <p>
+        You give a name, answer 16 questions, and unwrap your result one screen at a time, in the style of Spotify
+        Wrapped.
+      </p>
+      <div class="impl-process">
+        <div class="impl-steps impl-steps-4">
+          <figure>
+            <span class="impl-step">1</span>
+            <button type="button" class="impl-tile" data-lb="0" aria-label="Enlarge: Start">
+              <img src="../../img/thrift-type-shots/start.jpg" alt="Quiz start screen">
+            </button>
+            <figcaption>Start</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">2</span>
+            <button type="button" class="impl-tile" data-lb="1" aria-label="Enlarge: Answer 16 questions">
+              <img src="../../img/thrift-type-shots/question.jpg" alt="A quiz question about price">
+            </button>
+            <figcaption>Answer 16 questions</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">3</span>
+            <button type="button" class="impl-tile" data-lb="2" aria-label="Enlarge: Meet your type">
+              <img src="../../img/thrift-type-shots/result.jpg" alt="Result screen: The Cherry Platform">
+            </button>
+            <figcaption>Meet your type</figcaption>
+          </figure>
+          <figure>
+            <span class="impl-step">4</span>
+            <button type="button" class="impl-tile" data-lb="3" aria-label="Enlarge: See every match">
+              <img src="../../img/thrift-type-shots/radar.jpg" alt="Radar chart of platform scores">
+            </button>
+            <figcaption>See every match</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Persuasion, quietly.</h2>
+      <p>
+        <b>Keep the agenda light.</b> Most questions are about taste, habits, and personality, so the quiz does not
+        feel like a sales pitch. Testers told us the questions never felt heavy-handed.
+      </p>
+      <p>
+        <b>Reveal in small bites.</b> Splitting the results into screens made people more likely to read them, and more
+        curious about the platform they matched with.
+      </p>
+      <p>
+        <b>Make it worth sharing.</b> Every result downloads as a card, so friends can compare types.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Ten types, ten icons.</h2>
+      <p>
+        I designed and drew an icon for each platform: a fruit crossed with an object, based on that platform's
+        colors, look, and shoppers. Depop is the Cherry Platform. eBay is the Mango Digicam.
+      </p>
+      <div class="img" style="width:100%; height:auto; margin: 1.5rem auto 0;">
+        <img src="../../img/thrift-type-shots/icons.jpg" alt="Ten illustrated fruit-and-object icons, one per resale platform" style="object-fit:contain; height:auto; width:100%;">
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>The share card.</h2>
+      <p>
+        I also built the first version of the quiz, restyled it around the fruit-object types, and made the
+        personalized results and the downloadable card.
+      </p>
+      <div class="img" style="width:100%; height:auto; margin: 1.5rem auto 0;">
+        <img src="../../img/thrift-type-shots/share-cards.jpg" alt="Three downloadable result cards: Cherry Platform, Mango Digicam, Blueberry Bomber" style="object-fit:contain; height:auto; width:100%;">
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>How it scores.</h2>
+      <p>
+        Each answer gives points to a few platforms. Some platforms have more chances to score than others, so raw
+        totals would be unfair. The quiz divides each score by the most that platform could have earned, then ranks
+        them. Questions and answers are shuffled on every run.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>What we learned.</h2>
+      <p>
+        At our demo day, people found the quiz engaging and liked the look and the Wrapped-style results. They also
+        told us two things to fix: it runs long, and the ending needs a clearer next step.
+      </p>
+      <p>
+        The first prototype had 10 questions and the final has 16, so the extra depth came at a cost.
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Technology.</h2>
+      <p>
+        HTML &middot; CSS &middot; JavaScript &middot; Canvas (share cards) &middot; Figma &middot; Miro
+      </p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h2>Team.</h2>
+      <p>
+        Fall 2026 &middot; Lillian, Niki, Marissa, Jarrett, Su Mae
+      </p>
+    </div>
+  </div>
+
+  <div class="row footer-row" style="width:100%; background-color: black;">
+    <h2 style="color:white;">footer.</h2>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-close" onclick="closeLightbox()">
+      <i class="fa-solid fa-times"></i>
+    </div>
+    <div class="lightbox-content">
+      <img class="lightbox-image" id="lightbox-image" src="" alt="Lightbox Image">
+    </div>
+    <div class="lightbox-nav lightbox-prev" onclick="changeLightboxImage(-1)">
+      <i class="fa-solid fa-chevron-left"></i>
+    </div>
+    <div class="lightbox-nav lightbox-next" onclick="changeLightboxImage(1)">
+      <i class="fa-solid fa-chevron-right"></i>
+    </div>
+    <div class="lightbox-counter" id="lightbox-counter">
+      1 / 1
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
+  <script src="../../js/script.js?v=19"></script>
+  <script src="../../js/carousel.js"></script>
+</body>
+
+</html>
